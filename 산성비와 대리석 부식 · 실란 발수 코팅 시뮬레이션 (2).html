@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>산성비와 대리석 부식 · 실란 발수 코팅 시뮬레이션</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d3dae2;--acid:#d5432b;--base:#2a6db5;--coat:#0e8a7d;--sky:#e3ebf3;--ink-on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1a212a;--ink:#e6ebf1;--mute:#9aa6b4;--line:#2e3844;--acid:#ff7a5c;--base:#6fa8ee;--coat:#35c4b3;--sky:#1d2833}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1a212a;--ink:#e6ebf1;--mute:#9aa6b4;--line:#2e3844;--acid:#ff7a5c;--base:#6fa8ee;--coat:#35c4b3;--sky:#1d2833}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.02em}
+p.sub{margin:0 0 16px;color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+canvas{width:100%;height:auto;display:block;border-radius:6px;background:var(--sky)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin-top:12px}
+label{display:block;font-size:13px;color:var(--mute)}
+label b{color:var(--ink);font-weight:600}
+input[type=range],select{width:100%;margin-top:4px}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--coat);outline-offset:2px}
+.seg{display:flex;gap:0}.seg button{flex:1;border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{background:var(--coat);border-color:var(--coat);color:var(--ink-on);font-weight:600}
+.live{margin-top:12px;padding:10px 12px;border-left:4px solid var(--acid);background:var(--bg);border-radius:0 6px 6px 0}
+.live.c{border-color:var(--coat)}
+.eq{font-size:17px;font-weight:600;letter-spacing:.01em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.st{background:var(--bg);border-radius:6px;padding:8px 10px}.st span{display:block;font-size:12px;color:var(--mute)}.st strong{font-size:19px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--mute)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 10px}
+.tabs button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.box h3{margin:0 0 6px;font-size:16px}
+.a{color:var(--acid)}.b{color:var(--base)}.c{color:var(--coat)}
+.rx{font-size:15.5px;font-weight:600;margin:4px 0 2px;overflow-x:auto;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:2px 0 8px}
+ol{margin:6px 0 0;padding-left:20px}li{margin-bottom:8px}
+</style></head><body><main>
+<h1>산성비가 대리석을 녹이는 과정과 실란 발수 코팅</h1>
+<p class="sub">빗물의 H⁺가 CaCO₃를 녹이는 모습과, 실란 코팅이 물방울을 구슬처럼 굴려 떨어뜨리는 모습을 비교해 보세요.</p>
+
+<div class="box">
+<canvas id="cv" width="1280" height="680" role="img" aria-label="산성비가 내리는 대리석 표면 시뮬레이션"></canvas>
+<div class="live" id="liveBox"><div class="note" id="liveNote">시뮬레이션을 시작하면 반응식이 여기에 표시됩니다.</div><div class="eq" id="live">CaCO₃ + H₂SO₄ → CaSO₄ + H₂O + CO₂↑</div></div>
+<div class="stats">
+<div class="st"><span>빗물 pH</span><strong id="sPh">4.0</strong></div>
+<div class="st"><span>평균 부식 깊이(상대)</span><strong id="sDep">0.0 µm</strong></div>
+<div class="st"><span>Ca²⁺ 용출</span><strong id="sCa">0</strong></div>
+<div class="st"><span>CO₂ 발생</span><strong id="sCo">0</strong></div>
+<div class="st"><span>흘러내린 물방울</span><strong id="sRo">0</strong></div>
+<div class="st"><span>물방울 접촉각</span><strong id="sAng">45°</strong></div>
+</div>
+<div class="lg"><span><i style="background:var(--acid)"></i>산성 물방울(H⁺)</span><span><i style="background:#fff;border:1px solid var(--mute)"></i>CO₂ 기포</span><span><i style="background:var(--base)"></i>Ca²⁺ 이온</span><span><i style="background:var(--coat)"></i>실란 코팅층(알킬기가 바깥쪽)</span><span><i style="background:#786950"></i>석고(CaSO₄) 외피</span></div>
+<div class="ctl">
+<div><label>표면 처리</label><div class="seg"><button id="bN" class="on">코팅 없음</button><button id="bC">실란 코팅</button></div></div>
+<label>빗물 pH <b id="vPh">4.0</b><input id="ph" type="range" min="2" max="6.5" step="0.1" value="4"></label>
+<label>산성비 주성분<select id="acid"><option value="H2SO4">황산 (H₂SO₄)</option><option value="HNO3">질산 (HNO₃)</option><option value="H2CO3">탄산 (H₂CO₃)</option></select></label>
+<label>강우량 <b id="vRain">5</b><input id="rain" type="range" min="1" max="10" step="1" value="5"></label>
+<label>코팅 도포율 <b id="vCov">100%</b><input id="cov" type="range" min="0" max="100" step="5" value="100" disabled></label>
+<label>시간 가속<select id="spd"><option value="1">×1</option><option value="3" selected>×3</option><option value="6">×6</option></select></label>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px"><button id="bP">일시정지</button><button id="bR">초기화</button></div>
+</div>
+
+<div class="tabs" role="tablist">
+<button class="on" data-t="p1">산성 물질</button><button data-t="p2">염기성 물질</button><button data-t="p3">해결 원리</button><button data-t="p4">화학 반응식</button></div>
+
+<section class="pane on" id="p1"><div class="grid">
+<div class="box"><h3 class="a">황산 (H₂SO₄)</h3><div class="note">원인: 화석연료의 황 → SO₂</div>
+<div class="rx">SO₂ + H₂O → H₂SO₃</div><div class="rx">2SO₂ + O₂ + 2H₂O → 2H₂SO₄</div>
+<p class="note">대리석과 반응해 석고(CaSO₄·2H₂O) 외피를 만들고, 외피가 떨어져 나가며 표면이 깎입니다.</p></div>
+<div class="box"><h3 class="a">질산 (HNO₃)</h3><div class="note">원인: 자동차·발전소의 질소산화물(NOₓ)</div>
+<div class="rx">4NO₂ + O₂ + 2H₂O → 4HNO₃</div>
+<p class="note">Ca(NO₃)₂는 물에 아주 잘 녹아 비에 그대로 씻겨 나갑니다.</p></div>
+<div class="box"><h3 class="a">탄산 (H₂CO₃)</h3><div class="note">원인: 대기 중 CO₂, 정상 빗물도 pH 약 5.6</div>
+<div class="rx">CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻</div>
+<p class="note">산성비는 보통 pH 5.6보다 낮은 비를 말합니다. 탄산은 약산이라 반응이 느립니다.</p></div></div></section>
+
+<section class="pane" id="p2"><div class="grid">
+<div class="box"><h3 class="b">대리석 (CaCO₃)</h3><div class="note">탄산염은 염기성 염입니다.</div>
+<div class="rx">CO₃²⁻ + H⁺ → HCO₃⁻</div><div class="rx">HCO₃⁻ + H⁺ → H₂O + CO₂↑</div>
+<p class="note">산을 중화하는 대가로 대리석 자신이 소모됩니다. 이것이 부식의 본질입니다.</p></div>
+<div class="box"><h3 class="b">중화에 쓰는 염기</h3><div class="note">소석회 Ca(OH)₂, 탄산수소나트륨 NaHCO₃</div>
+<div class="rx">Ca(OH)₂ + H₂SO₄ → CaSO₄ + 2H₂O</div><div class="rx">NaHCO₃ + H⁺ → Na⁺ + H₂O + CO₂↑</div>
+<p class="note">호수·토양의 산성화 완화에 쓰입니다. 석조 표면에 직접 뿌리는 방식은 흰 얼룩이 남기 쉬워 보존 처리로는 부적합합니다.</p></div></div></section>
+
+<section class="pane" id="p3"><div class="box"><h3 class="c">실란 발수 코팅: 산을 막는 대신 물을 막는다</h3>
+<ol>
+<li><b>침투</b>: 알킬알콕시실란(R–Si(OR′)₃)을 대리석 표면과 미세 기공에 도포합니다.</li>
+<li><b>가수분해</b>: 공기 중 수분과 반응해 알콕시기가 실란올(–Si–OH)이 됩니다.</li>
+<li><b>축합</b>: 실란올이 표면의 –OH와 결합(Si–O–표면)하고 서로 이어져 Si–O–Si 망을 만듭니다.</li>
+<li><b>소수화</b>: 알킬기(R)가 바깥쪽을 향해 표면 에너지가 낮아지고, 접촉각이 약 45°에서 100° 이상으로 커집니다. 산성 물방울이 구슬처럼 맺혀 굴러 떨어지므로 H⁺가 CaCO₃에 닿는 시간과 면적이 크게 줄어듭니다.</li></ol>
+<p class="note">기공을 막는 막이 아니라 기공 벽을 코팅하므로 수증기는 통과합니다(투습성).</p>
+<p class="note">한계: 방해석(CaCO₃)은 표면 –OH가 적어 결합이 약하므로 코팅은 수년 단위로 열화합니다. 도포율 슬라이더를 낮춰 코팅이 벗겨진 틈으로 부식이 진행되는 모습을 확인해 보세요. 이미 깎인 표면은 되돌리지 못하고 앞으로의 부식만 늦춥니다.</p></div></section>
+
+<section class="pane" id="p4"><div class="grid">
+<div class="box"><h3 class="a">부식 반응 (코팅 없음)</h3>
+<div class="rx">CaCO₃ + H₂SO₄ → CaSO₄ + H₂O + CO₂↑</div>
+<div class="rx">CaCO₃ + 2HNO₃ → Ca(NO₃)₂ + H₂O + CO₂↑</div>
+<div class="rx">CaCO₃ + H₂CO₃ → Ca(HCO₃)₂</div>
+<div class="note">알짜이온 반응식</div><div class="rx">CaCO₃ + 2H⁺ → Ca²⁺ + H₂O + CO₂↑</div></div>
+<div class="box"><h3 class="c">실란 코팅 형성</h3>
+<div class="rx">R–Si(OR′)₃ + 3H₂O → R–Si(OH)₃ + 3R′OH</div>
+<div class="rx">R–Si(OH)₃ + HO–표면 → R–Si(OH)₂–O–표면 + H₂O</div>
+<div class="rx">2R–Si(OH)₃ → (HO)₂R–Si–O–Si–R(OH)₂ + H₂O</div>
+<div class="note">코팅 후: 물방울이 흘러내려 CaCO₃ + 2H⁺ 반응이 거의 일어나지 않음</div></div></div></section>
+
+<p class="note" style="margin-top:14px">정성적 모형입니다. 시각화를 위해 시간과 깊이를 크게 과장했으며 수치는 상대 비교용입니다.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cv=$('cv'),cx=cv.getContext('2d');cx.scale(2,2);
+const W=640,H=340,N=160,CW=W/N,TOP=235,BL=8;
+let h,crust,drops,beads,films,bubs,S,mask=[],rb=[],lastKey='',run=true;
+for(let i=0;i<N/BL;i++)rb.push(Math.random());
+const tex=document.createElement('canvas');tex.width=256;tex.height=128;
+(function(){const g=tex.getContext('2d');const gr=g.createLinearGradient(0,0,256,128);gr.addColorStop(0,'#e9e7e1');gr.addColorStop(.5,'#f6f5f1');gr.addColorStop(1,'#dedbd2');g.fillStyle=gr;g.fillRect(0,0,256,128);
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<9;i++){g.strokeStyle='rgba(115,120,130,'+(.15+r()*.25)+')';g.beginPath();let x=r()*256,y=0;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(r()-.4)*40;y+=22;g.lineTo(x,y)}g.stroke()}})();
+const pat=cx.createPattern(tex,'repeat');
+const K={H2SO4:1,HNO3:1,H2CO3:.8};
+const EQ={H2SO4:['황산: 석고 외피가 생기고 CO₂ 기포 발생','CaCO₃ + H₂SO₄ → CaSO₄ + H₂O + CO₂↑'],HNO3:['질산: 녹기 쉬운 질산칼슘이 되어 씻겨 나감','CaCO₃ + 2HNO₃ → Ca(NO₃)₂ + H₂O + CO₂↑'],H2CO3:['탄산: 탄산수소칼슘으로 서서히 용해','CaCO₃ + H₂CO₃ → Ca(HCO₃)₂']};
+function reset(){h=new Float32Array(N);crust=new Float32Array(N);drops=[];beads=[];films=[];bubs=[];S={dep:0,ca:0,co2:0,ro:0,n:0};lastKey='';}
+function setMask(){const cv_=+$('cov').value/100;mask=[];for(let i=0;i<N;i++)mask[i]=$('bC').classList.contains('on')&&rb[Math.floor(i/BL)]<cv_}
+const coat=()=>$('bC').classList.contains('on');
+const col=x=>Math.max(0,Math.min(N-1,Math.floor(x/CW)));
+const hue=p=>'hsl('+(5+(p-2)/4.5*200)+',80%,55%)';
+function live(kind){const a=$('acid').value,k=kind+a;if(k===lastKey)return;lastKey=k;const b=$('liveBox');
+if(kind==='coat'){b.className='live c';$('liveNote').textContent='코팅 구간: 물방울이 구슬처럼 맺혀 굴러 떨어져 반응이 차단됩니다.';$('live').innerHTML='CaCO₃ + 2H⁺ ✕ (H⁺가 대리석에 닿지 못함)'}
+else{b.className='live';$('liveNote').textContent=EQ[a][0];$('live').textContent=EQ[a][1]}}
+function step(){
+if(Math.random()<$('rain').value*.04)drops.push({x:10+Math.random()*(W-20),y:-5,vy:2,l:Math.random()<.3});
+const ph=+$('ph').value,a=$('acid').value,sv=Math.pow(10,(5.6-ph)*.6)*K[a];
+for(const d of drops){d.vy+=.12;d.y+=d.vy;const c=col(d.x);if(d.y>=TOP+h[c]-2){d.dead=1;S.n++;
+if(mask[c]){beads.push({x:d.x,vx:(Math.random()<.5?-1:1)*(.5+Math.random()*.5),age:0});live('coat')}else{films.push({x:d.x,c,age:0});live('acid')}}}
+drops=drops.filter(d=>!d.dead);
+for(const b of beads){b.x+=b.vx;b.age++;const c=col(b.x);
+if(!mask[c]){b.dead=1;films.push({x:b.x,c,age:0});live('acid')}else if(b.x<0||b.x>W||b.age>160){b.dead=1;S.ro++}}
+beads=beads.filter(b=>!b.dead);
+const E=.12*sv/45;
+for(const f of films){f.age++;
+for(let dx=-3;dx<=3;dx++){const i=f.c+dx;if(i<0||i>=N)continue;const w=Math.exp(-dx*dx/3);if(h[i]<70){h[i]+=E*w;S.dep+=E*w}
+if(a==='H2SO4')crust[i]=Math.min(1,crust[i]+.004*w*sv)}
+if(f.age%9===0&&a!=='H2CO3'){bubs.push({t:0,x:f.x+(Math.random()-.5)*8,y:TOP+h[f.c]-3,vx:(Math.random()-.5)*.3,vy:-.5,a:1});S.co2++}
+if(f.age%14===0){bubs.push({t:1,x:f.x,y:TOP+h[f.c]-4,vx:(Math.random()<.5?-1:1)*.35,vy:-.15,a:1});S.ca++}
+if(f.age>45)f.dead=1}
+films=films.filter(f=>!f.dead);
+for(const b of bubs){b.x+=b.vx;b.y+=b.vy;b.a-=.012}bubs=bubs.filter(b=>b.a>0)}
+function draw(){
+const ph=+$('ph').value;cx.clearRect(0,0,W,H);cx.fillStyle=css('--sky');cx.fillRect(0,0,W,H);
+cx.fillStyle=css('--mute');cx.font='12px sans-serif';cx.fillText('산성비 pH '+ph.toFixed(1),10,18);
+cx.beginPath();cx.moveTo(0,H);for(let i=0;i<N;i++)cx.lineTo(i*CW,TOP+h[i]);cx.lineTo(W,TOP+h[N-1]);cx.lineTo(W,H);cx.closePath();cx.fillStyle=pat;cx.fill();
+for(let i=0;i<N;i++)if(crust[i]>.02){cx.fillStyle='rgba(120,105,80,'+crust[i]*.6+')';cx.fillRect(i*CW,TOP+h[i],CW+.5,5)}
+cx.beginPath();for(let i=0;i<N;i++)cx[i?'lineTo':'moveTo'](i*CW,TOP+h[i]);cx.strokeStyle='#8f8b80';cx.lineWidth=1;cx.stroke();
+if(coat()){const cc=css('--coat');cx.strokeStyle=cc;cx.lineWidth=2.5;for(let i=0;i<N;i++)if(mask[i]){cx.beginPath();cx.moveTo(i*CW,TOP+h[i]-1);cx.lineTo((i+1)*CW,TOP+h[i+1<N?i+1:i]-1);cx.stroke();
+if(i%2===0){cx.lineWidth=1;cx.beginPath();cx.moveTo(i*CW+2,TOP+h[i]-1);cx.lineTo(i*CW+2,TOP+h[i]-6);cx.stroke();cx.lineWidth=2.5}}}
+cx.fillStyle='#4c4a44';cx.font='12px sans-serif';cx.fillText('대리석 (CaCO₃)',10,H-12);
+const dc=hue(ph);
+for(const d of drops){cx.fillStyle=dc;cx.beginPath();cx.arc(d.x,d.y,2.8,0,7);cx.fill();cx.fillRect(d.x-.7,d.y-9,1.4,7);if(d.l){cx.fillStyle=css('--acid');cx.font='9px sans-serif';cx.fillText('H⁺',d.x+5,d.y)}}
+for(const f of films){cx.globalAlpha=Math.max(0,1-f.age/55);cx.fillStyle=dc;cx.beginPath();cx.ellipse(f.x,TOP+h[f.c]-1.5,9,2.2,0,0,7);cx.fill()}
+cx.globalAlpha=1;
+for(const b of beads){const y=TOP+h[col(b.x)]-6;cx.fillStyle=dc;cx.globalAlpha=.8;cx.beginPath();cx.arc(b.x,y,5,0,7);cx.fill();cx.globalAlpha=1;cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(b.x-1.5,y-1.8,1.4,0,7);cx.fill()}
+for(const b of bubs){cx.globalAlpha=b.a;if(b.t===0){cx.fillStyle='#fff';cx.strokeStyle='#8a94a0';cx.beginPath();cx.arc(b.x,b.y,2.4,0,7);cx.fill();cx.stroke()}else{cx.fillStyle=css('--base');cx.font='bold 9px sans-serif';cx.fillText('Ca²⁺',b.x,b.y)}}
+cx.globalAlpha=1}
+let fr=0;
+function loop(){if(run){const n=+$('spd').value;for(let i=0;i<n;i++)step();}draw();if(++fr%8===0)stats();requestAnimationFrame(loop)}
+function stats(){$('sPh').textContent=(+$('ph').value).toFixed(1);$('sDep').textContent=(S.dep/N*2).toFixed(1)+' µm';$('sCa').textContent=S.ca;$('sCo').textContent=S.co2;$('sRo').textContent=S.ro;
+const c=+$('cov').value/100;$('sAng').textContent=(coat()?Math.round(45+60*c):45)+'°'}
+function setCoat(on){$('bC').classList.toggle('on',on);$('bN').classList.toggle('on',!on);$('cov').disabled=!on;setMask();lastKey=''}
+$('bN').onclick=()=>setCoat(false);$('bC').onclick=()=>setCoat(true);
+$('ph').oninput=e=>$('vPh').textContent=(+e.target.value).toFixed(1);
+$('rain').oninput=e=>$('vRain').textContent=e.target.value;
+$('cov').oninput=e=>{$('vCov').textContent=e.target.value+'%';setMask()};
+$('acid').onchange=()=>{lastKey=''};
+$('bP').onclick=e=>{run=!run;e.target.textContent=run?'일시정지':'계속'};
+$('bR').onclick=()=>{reset();setMask();stats()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.pane').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
+reset();setMask();loop();
+</script></body></html>
